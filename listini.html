@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MECHA BATTLE - Listini Officina</title>
+  <style>
+    :root {
+      --bg: #090d16; --panel: #111827; --card: #1e293b; --accent: #00f0ff;
+      --gold: #f59e0b; --text: #f8fafc; --muted: #94a3b8; --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 90px; }
+    header {
+      background: linear-gradient(135deg, #0f172a, #1e1b4b);
+      padding: 16px; border-bottom: 2px solid var(--accent);
+      position: sticky; top: 0; z-index: 50;
+    }
+    h1 { font-size: 1.3rem; letter-spacing: 1px; color: var(--accent); text-transform: uppercase; }
+    .subtitle { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+    .tabs {
+      display: flex; gap: 6px; overflow-x: auto; padding: 12px;
+      background: #0d1322; border-bottom: 1px solid var(--border);
+      position: sticky; top: 68px; z-index: 40;
+    }
+    .tab-btn {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 20px; font-weight: 600; font-size: 0.85rem;
+      white-space: nowrap; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent); color: #000; border-color: var(--accent); }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 12px; padding: 14px; max-width: 1300px; margin: 0 auto;
+    }
+    .item-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; display: flex; gap: 12px; align-items: center; transition: 0.2s;
+    }
+    .item-card.selected { border: 2px solid var(--accent); box-shadow: 0 0 15px rgba(0,240,255,0.25); }
+    .thumb-box {
+      width: 68px; height: 68px; border-radius: 8px; background: #0f172a;
+      border: 1px solid var(--border); display: flex; align-items: center;
+      justify-content: center; flex-shrink: 0; overflow: hidden;
+    }
+    .thumb-box img { width: 100%; height: 100%; object-fit: contain; }
+    .info { flex: 1; }
+    .top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .item-name { font-weight: 700; font-size: 1rem; }
+    .cost-badge {
+      background: rgba(245,158,11,0.18); color: var(--gold); border: 1px solid var(--gold);
+      padding: 2px 8px; border-radius: 6px; font-weight: 700; font-size: 0.85rem;
+    }
+    .badges { display: flex; flex-wrap: wrap; gap: 4px; }
+    .stat-pill {
+      background: #0f172a; color: #38bdf8; border: 1px solid #1e3a8a;
+      font-size: 0.75rem; padding: 2px 6px; border-radius: 4px; font-weight: 600;
+    }
+    .pick-btn {
+      margin-top: 8px; width: 100%; padding: 6px; border-radius: 6px; border: none;
+      background: #334155; color: #fff; font-weight: 600; font-size: 0.8rem; cursor: pointer;
+    }
+    .item-card.selected .pick-btn { background: var(--accent); color: #000; }
+    .budget-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #0f172a;
+      border-top: 2px solid var(--accent); padding: 10px 16px;
+      display: flex; justify-content: space-between; align-items: center; z-index: 60;
+    }
+    .budget-val { font-size: 1.1rem; font-weight: 800; color: var(--gold); }
+    .budget-val.over { color: #ef4444; }
+    .summary-btn {
+      background: var(--accent); color: #000; border: none; padding: 8px 14px;
+      border-radius: 8px; font-weight: 800; cursor: pointer;
+    }
+    /* Modal foglietto */
+    .modal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+      z-index: 100; padding: 20px; align-items: center; justify-content: center;
+    }
+    .modal-box {
+      background: var(--panel); border: 2px solid var(--accent); border-radius: 14px;
+      padding: 20px; max-width: 450px; width: 100%;
+    }
+    .modal-list { margin: 14px 0; line-height: 1.7; font-size: 0.95rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>⚙️ Listini Officina Mecha</h1>
+  <div class="subtitle">Budget iniziale: 2.500 Crediti • Scegli 1 Body, 1 Legs, 1 Arms, 1 Head + 1 Arma + 1 Scudo</div>
+</header>
+
+<div class="tabs" id="tabs">
+  <button class="tab-btn active" onclick="setCat('body', this)">🛡️ Body (10)</button>
+  <button class="tab-btn" onclick="setCat('legs', this)">🦿 Legs (10)</button>
+  <button class="tab-btn" onclick="setCat('arms', this)">🦾 Arms (10)</button>
+  <button class="tab-btn" onclick="setCat('head', this)">🤖 Head (10)</button>
+  <button class="tab-btn" onclick="setCat('weapons', this)">⚔️ Armi & Scudi (20)</button>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<div class="budget-bar">
+  <div>
+    <div style="font-size:0.75rem; color:var(--muted);">Simulatore Foglietto (<span id="countSlots">0/6</span> pezzi)</div>
+    <div class="budget-val" id="budgetLeft">Residuo: 2.500 cr</div>
+  </div>
+  <button class="summary-btn" onclick="openSummary()">📋 Vedi Foglietto</button>
+</div>
+
+<div class="modal" id="summaryModal">
+  <div class="modal-box">
+    <h2 style="color:var(--accent); margin-bottom:6px;">📝 Il tuo Foglietto Spesa</h2>
+    <p style="font-size:0.8rem; color:var(--muted);">Ricopia questi nomi sul bigliettino da consegnare al Master:</p>
+    <div class="modal-list" id="summaryContent"></div>
+    <div style="display:flex; gap:10px; margin-top:14px;">
+      <button class="summary-btn" style="flex:1;" onclick="closeSummary()">Chiudi</button>
+      <button class="summary-btn" style="background:#ef4444; color:#fff;" onclick="resetDraft()">Azzera</button>
+    </div>
+  </div>
+</div>
+
+<script src="database.js"></script>
+<script>
+  let currentCat = 'body';
+  let draft = { body: null, legs: null, arms: null, head: null, arma1: null, arma2: null };
+
+  function setCat(cat, btn) {
+    currentCat = cat;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderGrid();
+  }
+
+  function isSelected(cat, id) {
+    if (cat === 'weapons') return draft.arma1?.id === id || draft.arma2?.id === id;
+    return draft[cat]?.id === id;
+  }
+
+function togglePick(cat, id) {
+    const item = COMPONENTS_DB[cat].find(x => x.id === id);
+    if (cat === 'weapons') {
+      if (item.type === 'shield') {
+        draft.arma2 = (draft.arma2?.id === id) ? null : item;
+      } else {
+        draft.arma1 = (draft.arma1?.id === id) ? null : item;
+      }
+    } else {
+      draft[cat] = (draft[cat]?.id === id) ? null : item;
+    }
+    updateBudget();
+    renderGrid();
+  }
+
+  function updateBudget() {
+    const items = [draft.body, draft.legs, draft.arms, draft.head, draft.arma1, draft.arma2].filter(Boolean);
+    const spent = items.reduce((s, x) => s + x.cost, 0);
+    const left = 2500 - spent;
+    const el = document.getElementById('budgetLeft');
+    el.textContent = `Residuo: ${left.toLocaleString('it-IT')} cr`;
+    el.className = 'budget-val' + (left < 0 ? ' over' : '');
+    document.getElementById('countSlots').textContent = `${items.length}/6`;
+  }
+
+  function renderGrid() {
+    const grid = document.getElementById('grid');
+    grid.innerHTML = '';
+    COMPONENTS_DB[currentCat].forEach(item => {
+      const sel = isSelected(currentCat, item.id);
+      const statBadges = STAT_KEYS
+        .filter(s => item.stats[s.key] > 0)
+        .map(s => `<span class="stat-pill">+${item.stats[s.key]} ${s.short}</span>`)
+        .join('');
+
+      const card = document.createElement('div');
+      card.className = 'item-card' + (sel ? ' selected' : '');
+      card.innerHTML = `
+        <div class="thumb-box">
+          <img src="${item.thumb}" alt="${item.name}" onerror="this.style.display='none'; this.parentElement.innerHTML='<span style=font-size:1.5rem>⚙️</span>'">
+        </div>
+        <div class="info">
+          <div class="top-row">
+            <span class="item-name">${item.name} ${item.category ? '<small style="color:#94a3b8">('+item.category+')</small>' : ''}</span>
+            <span class="cost-badge">${item.cost} cr</span>
+          </div>
+          <div class="badges">${statBadges || '<span class="stat-pill">Base</span>'}</div>
+          <button class="pick-btn" onclick="togglePick('${currentCat}', '${item.id}')">
+            ${sel ? '✔ Selezionato nel foglietto' : '+ Aggiungi al foglietto'}
+          </button>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+ function openSummary() {
+    const items = [
+      ['Body', draft.body],
+      ['Legs', draft.legs],
+      ['Arms', draft.arms],
+      ['Head', draft.head],
+      ['Arma', draft.arma1],
+      ['Scudo', draft.arma2]
+    ];
+    let spent = 0;
+    let html = items.map(([label, it]) => {
+      if (it) spent += it.cost;
+      return `<div><strong>${label}:</strong> ${it ? `${it.name} (${it.cost} cr)` : '<span style="color:#64748b">Non scelto</span>'}</div>`;
+    }).join('');
+    const left = 2500 - spent;
+    html += `<hr style="border-color:#334155; margin:10px 0;">
+      <div><strong>Totale speso:</strong> ${spent} / 2.500 cr</div>
+      <div><strong>Crediti per potenziamenti (+1 = 50 cr):</strong> ${Math.max(0, left)} cr (${Math.floor(Math.max(0, left)/50)} punti bonus)</div>`;
+    document.getElementById('summaryContent').innerHTML = html;
+    document.getElementById('summaryModal').style.display = 'flex';
+  }
+
+  function closeSummary() { document.getElementById('summaryModal').style.display = 'none'; }
+  function resetDraft() {
+    draft = { body: null, legs: null, arms: null, head: null, arma1: null, arma2: null };
+    updateBudget(); renderGrid(); closeSummary();
+  }
+
+  renderGrid();
+</script>
+</body>
+</html>
